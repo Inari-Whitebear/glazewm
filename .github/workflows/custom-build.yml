@@ -1,0 +1,46 @@
+name: Custom build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_number:
+        type: string
+        required: true
+        description: Version number (e.g. `3.9.2`).
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@21dc36fb71dd22e3317045c0c31a3f4249868b17
+        with:
+          targets: x86_64-pc-windows-msvc
+          toolchain: nightly
+
+      - uses: swatinem/rust-cache@f0deed1e0edfc6a9be95417288c0e1099b1eeec3
+        with:
+          shared-key: x86_64-pc-windows-msvc-${{ hashFiles('Cargo.lock') }}
+
+      - name: Build
+        shell: bash
+        env:
+          VERSION_NUMBER: ${{ inputs.version_number }}
+        run: cargo build --locked --release --target x86_64-pc-windows-msvc --workspace
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          $d = "target/x86_64-pc-windows-msvc/release"
+          Compress-Archive -Path "$d/glazewm.exe","$d/glazewm-cli.exe","$d/glazewm-watcher.exe" -DestinationPath glazewm-x64.zip
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: v${{ inputs.version_number }}
+        run: gh release create "$VERSION" glazewm-x64.zip --title "$VERSION" --notes "Custom build"
