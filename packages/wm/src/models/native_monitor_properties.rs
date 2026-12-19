@@ -7,7 +7,7 @@ pub struct NativeMonitorProperties {
   #[cfg(target_os = "macos")]
   pub device_uuid: String,
   #[cfg(target_os = "windows")]
-  pub handle: isize,
+  pub handle: usize,
   #[cfg(target_os = "windows")]
   pub hardware_id: Option<String>,
   #[cfg(target_os = "windows")]
@@ -27,7 +27,7 @@ impl NativeMonitorProperties {
       #[cfg(target_os = "macos")]
       device_uuid: display_device.id().0,
       #[cfg(target_os = "windows")]
-      handle: native_display.hmonitor().0,
+      handle: native_display.hmonitor().0.cast_unsigned(),
       #[cfg(target_os = "windows")]
       hardware_id: display_device.hardware_id(),
       #[cfg(target_os = "windows")]
